@@ -82,6 +82,26 @@ test('code-indented', async function (t) {
   })
 
   await t.test(
+    'should support an ordered list starting at 2 after indented code',
+    async function () {
+      assert.equal(
+        micromark('    code\n\n2. word'),
+        '<pre><code>code\n</code></pre>\n<ol start="2">\n<li>word</li>\n</ol>'
+      )
+    }
+  )
+
+  await t.test(
+    'should support a blank first list item line after indented code',
+    async function () {
+      assert.equal(
+        micromark('    code\n-\n  word'),
+        '<pre><code>code\n</code></pre>\n<ul>\n<li>word</li>\n</ul>'
+      )
+    }
+  )
+
+  await t.test(
     'should support extra whitespace on the first line',
     async function () {
       assert.equal(
