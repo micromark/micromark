@@ -179,7 +179,6 @@ export function createTokenizer(parser, initialize, from) {
   /** @type {TokenizeContext['defineSkip']} */
   function defineSkip(value) {
     columnStart[value.line] = value.column
-    accountForPotentialSkip()
     debug('position: define skip: `%j`', point)
   }
 
@@ -257,11 +256,12 @@ export function createTokenizer(parser, initialize, from) {
       'expected last token to be open'
     )
 
+    accountForPotentialSkip()
+
     if (markdownLineEnding(code)) {
       point.line++
       point.column = 1
       point.offset += code === codes.carriageReturnLineFeed ? 2 : 1
-      accountForPotentialSkip()
       debug('position: after eol: `%j`', point)
     } else if (code !== codes.virtualSpace) {
       point.column++
@@ -299,6 +299,7 @@ export function createTokenizer(parser, initialize, from) {
     // @ts-expect-error Patch instead of assign required fields to help GC.
     const token = fields || {}
     token.type = type
+    accountForPotentialSkip()
     token.start = now()
 
     assert(typeof type === 'string', 'expected string type')
@@ -576,7 +577,6 @@ export function createTokenizer(parser, initialize, from) {
       context.currentConstruct = startCurrentConstruct
       context.events.length = startEventsIndex
       stack = startStack
-      accountForPotentialSkip()
       debug('position: restore: `%j`', point)
     }
   }
@@ -589,7 +589,8 @@ export function createTokenizer(parser, initialize, from) {
    *   Nothing.
    */
   function accountForPotentialSkip() {
-    if (point.line in columnStart && point.column < 2) {
+    // Called a lot: cheapest check first.
+    if (point.column < 2 && point.line in columnStart) {
       point.column = columnStart[point.line]
       point.offset += columnStart[point.line] - 1
     }
