@@ -183,7 +183,7 @@ abide by its terms.
 
 [bundle-size]: https://bundlejs.com/?q=micromark-factory-label
 
-[bundle-size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size&query=$.size.compressedSize&url=https://deno.bundlejs.com/?q=micromark-factory-label
+[bundle-size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size\&query=$.size.compressedSize\&url=https://deno.bundlejs.com/?q=micromark-factory-label
 
 [chat]: https://github.com/micromark/micromark/discussions
 

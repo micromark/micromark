@@ -1549,7 +1549,7 @@ Super cool that I got to continue this work and bring it to a new language.
 
 [bundle-size]: https://bundlejs.com/?q=micromark
 
-[bundle-size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size&query=$.size.compressedSize&url=https://deno.bundlejs.com/?q=micromark
+[bundle-size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size\&query=$.size.compressedSize\&url=https://deno.bundlejs.com/?q=micromark
 
 [chalker]: https://github.com/ChALkeR
 

@@ -407,7 +407,7 @@ Support this effort and give back by sponsoring on [OpenCollective][]!
 
 [bundle-size]: https://bundlejs.com/?q=micromark
 
-[bundle-size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size&query=$.size.compressedSize&url=https://deno.bundlejs.com/?q=micromark
+[bundle-size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size\&query=$.size.compressedSize\&url=https://deno.bundlejs.com/?q=micromark
 
 [chat]: https://github.com/micromark/micromark/discussions
 
