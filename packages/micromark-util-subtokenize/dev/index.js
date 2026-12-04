@@ -103,7 +103,11 @@ export function subtokenize(eventsArray) {
           }
         } else if (
           otherEvent[1].type === types.linePrefix ||
-          otherEvent[1].type === types.listItemIndent
+          otherEvent[1].type === types.listItemIndent ||
+          (event[1].type !== types.blockQuote &&
+            (otherEvent[1].type === types.blockQuotePrefix ||
+              otherEvent[1].type === types.blockQuoteMarker ||
+              otherEvent[1].type === types.blockQuotePrefixWhitespace))
         ) {
           // Move past.
         } else {

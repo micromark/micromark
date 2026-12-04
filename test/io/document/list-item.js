@@ -599,6 +599,36 @@ test('list-item', async function (t) {
   )
 
   await t.test(
+    'should support tight lists in a block quote w/ blank lines after (1)',
+    async function () {
+      assert.equal(
+        micromark('> - a\n>\n>\n> b'),
+        '<blockquote>\n<ul>\n<li>a</li>\n</ul>\n<p>b</p>\n</blockquote>'
+      )
+    }
+  )
+
+  await t.test(
+    'should support tight lists in a block quote w/ blank lines after (2)',
+    async function () {
+      assert.equal(
+        micromark('> - a\n> - b\n>\n>\n> c'),
+        '<blockquote>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<p>c</p>\n</blockquote>'
+      )
+    }
+  )
+
+  await t.test(
+    'should support loose lists in a block quote w/ a blank line between',
+    async function () {
+      assert.equal(
+        micromark('> - a\n>\n> - b'),
+        '<blockquote>\n<ul>\n<li>\n<p>a</p>\n</li>\n<li>\n<p>b</p>\n</li>\n</ul>\n</blockquote>'
+      )
+    }
+  )
+
+  await t.test(
     'should support tight lists w/ flow w/o blank line',
     async function () {
       assert.equal(
