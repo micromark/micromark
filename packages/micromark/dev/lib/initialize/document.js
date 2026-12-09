@@ -337,7 +337,7 @@ function initializeDocument(effects) {
         previousLazyToken &&
         previousLazyToken.start.offset < lineStartOffset &&
         (!previousLazyToken.end ||
-          previousLazyToken.end.offset > lineStartOffset
+          previousLazyToken.end.offset > lineStartOffset)
       ) {
         return
       }
