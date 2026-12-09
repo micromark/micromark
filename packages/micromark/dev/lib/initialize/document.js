@@ -44,6 +44,8 @@ function initializeDocument(effects) {
   let childFlow
   /** @type {Token | undefined} */
   let childToken
+  /** @type {Token | undefined} */
+  let previousLazyToken
   /** @type {number} */
   let lineStartOffset
 
@@ -328,6 +330,17 @@ function initializeDocument(effects) {
     // whether the lazy line started a new flow block.
     // If it did, we exit the current containers between the two flow blocks.
     if (self.parser.lazy[token.start.line]) {
+      // The token matched for the previous lazy line is likely still open,
+      // so check it first: scanning back through all events of the open
+      // construct again for every lazy line is quadratic.
+      if (
+        previousLazyToken &&
+        previousLazyToken.start.offset < lineStartOffset &&
+        (!previousLazyToken.end ||
+          previousLazyToken.end.offset > lineStartOffset)
+      ) {
+        return
+      }
       let index = childFlow.events.length
 
       while (index--) {
@@ -341,6 +354,8 @@ function initializeDocument(effects) {
         ) {
           // Exit: there’s still something open, which means it’s a lazy line
           // part of something.
+          // Remember the token, so the next lazy line can check it first.
+          previousLazyToken = childFlow.events[index][1]
           return
         }
       }
@@ -422,6 +437,7 @@ function initializeDocument(effects) {
     childFlow.write([codes.eof])
     childToken = undefined
     childFlow = undefined
+    previousLazyToken = undefined
     self.containerState._closeFlow = undefined
   }
 }
