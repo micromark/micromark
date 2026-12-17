@@ -217,6 +217,23 @@ test('html', async function (t) {
     assert.equal(micromark('foo <!--a--', unsafe), '<p>foo &lt;!--a--</p>')
   })
 
+  await t.test(
+    'should not take quadratic time on many unclosed comments',
+    async function () {
+      const repeat = 4000
+      assert.equal(
+        micromark('a <!-- b\n'.repeat(repeat) + '\nc <!-- d -->', unsafe),
+        '<p>' +
+          'a &lt;!-- b\n'.repeat(repeat - 1) +
+          'a &lt;!-- b</p>\n<p>c <!-- d --></p>'
+      )
+      assert.equal(
+        micromark('a <!-- ok --> b <!-- c <!-- d', unsafe),
+        '<p>a <!-- ok --> b &lt;!-- c &lt;!-- d</p>'
+      )
+    }
+  )
+
   await t.test('should not support lowercase “cdata”', async function () {
     // Note: cmjs parses this differently.
     // See: <https://github.com/commonmark/commonmark.js/issues/193>
