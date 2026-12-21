@@ -32,160 +32,184 @@ export const attention = {
  */
 // eslint-disable-next-line complexity
 function resolveAllAttention(events, context) {
-  let index = -1
   /** @type {Array<Event>} */
-  let nextEvents
+  const left = []
+  /** @type {Map<number, {openers: Array<number>, bottoms: Array<number>}>} */
+  const stateByMarker = new Map()
+  let read = 0
 
   // Walk through all events.
-  //
-  // Note: performance of this is fine on an mb of normal markdown, but it’s
-  // a bottleneck for malicious stuff.
-  while (++index < events.length) {
-    // Find a token that can close.
-    if (
-      events[index][0] === 'enter' &&
-      events[index][1].type === 'attentionSequence' &&
-      events[index][1]._close
-    ) {
-      let open = index
+  while (read < events.length) {
+    const enterEvent = events[read++]
+    const closeToken = enterEvent[1]
 
-      // Now walk back to find an opener.
-      while (open--) {
-        // Find a token that can open the closer.
+    if (enterEvent[0] !== 'enter' || closeToken.type !== 'attentionSequence') {
+      left.push(enterEvent)
+      continue
+    }
+
+    const exitEvent = events[read++]
+    const marker = context.sliceSerialize(closeToken).charCodeAt(0)
+    let state = stateByMarker.get(marker)
+
+    if (!state) {
+      state = {openers: [], bottoms: [0, 0, 0, 0, 0, 0]}
+      stateByMarker.set(marker, state)
+    }
+
+    let pushCloser = true
+
+    while (closeToken._close) {
+      const closeLength = closeToken.end.offset - closeToken.start.offset
+      const bucket = (closeToken._open ? 3 : 0) + (closeLength % 3)
+      const bottom = state.bottoms[bucket]
+      let stackIndex = state.openers.length
+      let matched = false
+
+      while (stackIndex-- > bottom) {
+        const open = state.openers[stackIndex]
+        const openToken = left[open][1]
+        const openLength = openToken.end.offset - openToken.start.offset
+
+        // If the opening can close or the closing can open,
+        // and the close size *is not* a multiple of three,
+        // but the sum of the opening and closing size *is* multiple of three,
+        // then don’t match.
         if (
-          events[open][0] === 'exit' &&
-          events[open][1].type === 'attentionSequence' &&
-          events[open][1]._open &&
-          // If the markers are the same:
-          context.sliceSerialize(events[open][1]).charCodeAt(0) ===
-            context.sliceSerialize(events[index][1]).charCodeAt(0)
+          (openToken._close || closeToken._open) &&
+          closeLength % 3 &&
+          !((openLength + closeLength) % 3)
         ) {
-          // If the opening can close or the closing can open,
-          // and the close size *is not* a multiple of three,
-          // but the sum of the opening and closing size *is* multiple of three,
-          // then don’t match.
-          if (
-            (events[open][1]._close || events[index][1]._open) &&
-            (events[index][1].end.offset - events[index][1].start.offset) % 3 &&
-            !(
-              (events[open][1].end.offset -
-                events[open][1].start.offset +
-                events[index][1].end.offset -
-                events[index][1].start.offset) %
-              3
-            )
-          ) {
-            continue
-          }
-
-          // Number of markers to use from the sequence.
-          const use =
-            events[open][1].end.offset - events[open][1].start.offset > 1 &&
-            events[index][1].end.offset - events[index][1].start.offset > 1
-              ? 2
-              : 1
-
-          const start = {...events[open][1].end}
-          const end = {...events[index][1].start}
-          movePoint(start, -use)
-          movePoint(end, use)
-
-          const openingSequence = {
-            type: use > 1 ? types.strongSequence : types.emphasisSequence,
-            start,
-            end: {...events[open][1].end}
-          }
-          const closingSequence = {
-            type: use > 1 ? types.strongSequence : types.emphasisSequence,
-            start: {...events[index][1].start},
-            end
-          }
-          const text = {
-            type: use > 1 ? types.strongText : types.emphasisText,
-            start: {...events[open][1].end},
-            end: {...events[index][1].start}
-          }
-          const group = {
-            type: use > 1 ? types.strong : types.emphasis,
-            start: {...openingSequence.start},
-            end: {...closingSequence.end}
-          }
-
-          events[open][1].end = {...openingSequence.start}
-          events[index][1].start = {...closingSequence.end}
-
-          nextEvents = []
-
-          // If there are more markers in the opening, add them before.
-          if (events[open][1].end.offset - events[open][1].start.offset) {
-            nextEvents = push(nextEvents, [
-              ['enter', events[open][1], context],
-              ['exit', events[open][1], context]
-            ])
-          }
-
-          // Opening.
-          nextEvents = push(nextEvents, [
-            ['enter', group, context],
-            ['enter', openingSequence, context],
-            ['exit', openingSequence, context],
-            ['enter', text, context]
-          ])
-
-          // Always populated by defaults.
-          assert(
-            context.parser.constructs.insideSpan.null,
-            'expected `insideSpan` to be populated'
-          )
-
-          // Between.
-          nextEvents = push(
-            nextEvents,
-            resolveAll(
-              context.parser.constructs.insideSpan.null,
-              events.slice(open + 1, index),
-              context
-            )
-          )
-
-          // Closing.
-          nextEvents = push(nextEvents, [
-            ['exit', text, context],
-            ['enter', closingSequence, context],
-            ['exit', closingSequence, context],
-            ['exit', group, context]
-          ])
-
-          /** @type {number} */
-          let offset = 0
-
-          // If there are more markers in the closing, add them after.
-          if (events[index][1].end.offset - events[index][1].start.offset) {
-            offset = 2
-            nextEvents = push(nextEvents, [
-              ['enter', events[index][1], context],
-              ['exit', events[index][1], context]
-            ])
-          }
-
-          splice(events, open - 1, index - open + 3, nextEvents)
-
-          index = open + nextEvents.length - offset - 2
-          break
+          continue
         }
+
+        // Number of markers to use from the sequence.
+        const use = openLength > 1 && closeLength > 1 ? 2 : 1
+
+        const start = {...openToken.end}
+        const end = {...closeToken.start}
+        movePoint(start, -use)
+        movePoint(end, use)
+
+        const openingSequence = {
+          type: use > 1 ? types.strongSequence : types.emphasisSequence,
+          start,
+          end: {...openToken.end}
+        }
+        const closingSequence = {
+          type: use > 1 ? types.strongSequence : types.emphasisSequence,
+          start: {...closeToken.start},
+          end
+        }
+        const text = {
+          type: use > 1 ? types.strongText : types.emphasisText,
+          start: {...openToken.end},
+          end: {...closeToken.start}
+        }
+        const group = {
+          type: use > 1 ? types.strong : types.emphasis,
+          start: {...openingSequence.start},
+          end: {...closingSequence.end}
+        }
+
+        openToken.end = {...openingSequence.start}
+        closeToken.start = {...closingSequence.end}
+
+        const keepOpener = openToken.end.offset > openToken.start.offset
+        state.openers.length = keepOpener ? stackIndex + 1 : stackIndex
+
+        let b = -1
+        while (++b < 6) {
+          state.bottoms[b] = Math.min(state.bottoms[b], stackIndex)
+        }
+
+        for (const [otherMarker, otherState] of stateByMarker) {
+          if (otherMarker !== marker) {
+            while (
+              otherState.openers.length > 0 &&
+              otherState.openers[otherState.openers.length - 1] > open
+            ) {
+              otherState.openers.pop()
+            }
+
+            let ob = -1
+            while (++ob < 6) {
+              otherState.bottoms[ob] = Math.min(
+                otherState.bottoms[ob],
+                otherState.openers.length
+              )
+            }
+          }
+        }
+
+        // Always populated by defaults.
+        assert(
+          context.parser.constructs.insideSpan.null,
+          'expected `insideSpan` to be populated'
+        )
+
+        const inner = resolveAll(
+          context.parser.constructs.insideSpan.null,
+          left.slice(open + 1),
+          context
+        )
+
+        const openEnter = left[open - 1]
+        const openExit = left[open]
+        left.length = open - 1
+
+        if (keepOpener) {
+          left.push(openEnter, openExit)
+        }
+
+        left.push(
+          ['enter', group, context],
+          ['enter', openingSequence, context],
+          ['exit', openingSequence, context],
+          ['enter', text, context]
+        )
+        push(left, inner)
+        left.push(
+          ['exit', text, context],
+          ['enter', closingSequence, context],
+          ['exit', closingSequence, context],
+          ['exit', group, context]
+        )
+
+        matched = true
+        break
+      }
+
+      if (!matched) {
+        state.bottoms[bucket] = state.openers.length
+        break
+      }
+
+      if (!(closeToken.end.offset - closeToken.start.offset)) {
+        pushCloser = false
+        break
+      }
+    }
+
+    if (pushCloser) {
+      const exitIndex = left.length + 1
+      left.push(enterEvent, exitEvent)
+      if (closeToken._open) {
+        state.openers.push(exitIndex)
       }
     }
   }
 
   // Remove remaining sequences.
-  index = -1
+  let index = -1
 
-  while (++index < events.length) {
-    if (events[index][1].type === 'attentionSequence') {
-      events[index][1].type = 'data'
+  while (++index < left.length) {
+    if (left[index][1].type === 'attentionSequence') {
+      left[index][1].type = 'data'
     }
   }
 
+  splice(events, 0, events.length, left)
   return events
 }
 

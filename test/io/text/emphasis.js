@@ -1073,4 +1073,38 @@ test('emphasis', async function (t) {
       '<p>*a*</p>'
     )
   })
+
+  await t.test(
+    'should resolve partially consumed openers and modulo-3 remainder matches',
+    async function () {
+      assert.equal(
+        micromark('***x**y**'),
+        '<p><em><strong>x</strong>y</em>*</p>'
+      )
+      assert.equal(
+        micromark('****a**b c* d**e**'),
+        '<p><em><strong><em>a**b c</em> d</strong>e</em>*</p>'
+      )
+    }
+  )
+
+  await t.test(
+    'should preserve outer markers while pruning inner markers across delimiters',
+    async function () {
+      assert.equal(
+        micromark('_a *b _c* d_'),
+        '<p><em>a <em>b _c</em> d</em></p>'
+      )
+    }
+  )
+
+  await t.test(
+    'should handle large runs of unmatched emphasis delimiters',
+    async function () {
+      assert.equal(
+        micromark('a* '.repeat(6000)),
+        '<p>' + 'a* '.repeat(5999) + 'a*</p>'
+      )
+    }
+  )
 })
