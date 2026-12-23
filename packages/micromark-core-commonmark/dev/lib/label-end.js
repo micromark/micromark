@@ -192,6 +192,7 @@ function tokenizeLabelEnd(effects, ok, nok) {
   let defined
 
   if (labelStarts) {
+    let discarded = false
     // Discard ones that failed to close,
     // they’re not needed anymore.
     while (
@@ -199,9 +200,14 @@ function tokenizeLabelEnd(effects, ok, nok) {
       labelStarts[labelStarts.length - 1]._balanced
     ) {
       labelStarts.pop()
+      discarded = true
     }
 
     labelStart = labelStarts[labelStarts.length - 1]
+
+    if (discarded && labelStart) {
+      labelStart._holdsLabelStart = true
+    }
   }
 
   return start
@@ -242,11 +248,14 @@ function tokenizeLabelEnd(effects, ok, nok) {
       return labelEndNok(code)
     }
 
-    defined = self.parser.defined.includes(
-      normalizeIdentifier(
-        self.sliceSerialize({start: labelStart.end, end: self.now()})
+    defined =
+      self.parser.defined.length > 0 &&
+      !labelStart._holdsLabelStart &&
+      self.parser.defined.includes(
+        normalizeIdentifier(
+          self.sliceSerialize({start: labelStart.end, end: self.now()})
+        )
       )
-    )
     effects.enter(types.labelEnd)
     effects.enter(types.labelMarker)
     effects.consume(code)
@@ -340,6 +349,10 @@ function tokenizeLabelEnd(effects, ok, nok) {
     // This label start is now used up: discard it so it’s never found again.
     assert(labelStarts, 'expected `labelStarts` to be populated')
     labelStarts.pop()
+    if (labelStarts.length > 0) {
+      labelStarts[labelStarts.length - 1]._holdsLabelStart = true
+    }
+
     return ok(code)
   }
 
