@@ -35,6 +35,22 @@ function resolveAllAttention(events, context) {
   let index = -1
   /** @type {Array<Event>} */
   let nextEvents
+  /** @type {Map<Token, number>} */
+  const originalSizes = new Map()
+
+  while (++index < events.length) {
+    if (
+      events[index][0] === 'enter' &&
+      events[index][1].type === 'attentionSequence'
+    ) {
+      originalSizes.set(
+        events[index][1],
+        events[index][1].end.offset - events[index][1].start.offset
+      )
+    }
+  }
+
+  index = -1
 
   // Walk through all events.
   //
@@ -64,16 +80,17 @@ function resolveAllAttention(events, context) {
           // and the close size *is not* a multiple of three,
           // but the sum of the opening and closing size *is* multiple of three,
           // then don’t match.
+          // Per CommonMark, this check uses the original delimiter run lengths.
+          const openSize = originalSizes.get(events[open][1])
+          const closeSize = originalSizes.get(events[index][1])
+          assert(
+            openSize !== undefined && closeSize !== undefined,
+            'expected original attention sequence sizes'
+          )
           if (
             (events[open][1]._close || events[index][1]._open) &&
-            (events[index][1].end.offset - events[index][1].start.offset) % 3 &&
-            !(
-              (events[open][1].end.offset -
-                events[open][1].start.offset +
-                events[index][1].end.offset -
-                events[index][1].start.offset) %
-              3
-            )
+            closeSize % 3 &&
+            !((openSize + closeSize) % 3)
           ) {
             continue
           }
