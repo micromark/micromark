@@ -85,6 +85,7 @@
     "test-api-dev": "node --conditions development test/index.js",
     "test-api-prod": "node --conditions production test/index.js",
     "test-api": "npm run test-api-dev && npm run test-api-prod",
+    "test-complexity": "node --conditions development test/complexity.js",
     "test-coverage": "c8 --100 --reporter lcov npm run test-api-dev",
     "test": "npm run build && npm run format && npm run test-coverage"
   },
