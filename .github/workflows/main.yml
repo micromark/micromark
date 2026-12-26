@@ -31,6 +31,21 @@ jobs:
           - remarkjs/remark
           - syntax-tree/mdast-util-from-markdown
       max-parallel: 2
+  complexity:
+    name: complexity / ${{matrix.node}}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{matrix.node}}
+      - run: npm install
+      - run: npm run test-complexity
+    strategy:
+      matrix:
+        node:
+          - lts/jod
+          - node
   main:
     name: ${{matrix.node}} on ${{matrix.os}}
     runs-on: ${{matrix.os}}
