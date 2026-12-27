@@ -23,6 +23,14 @@ import {codes, constants, types} from 'micromark-util-symbol'
 export const htmlText = {name: 'htmlText', tokenize: tokenizeHtmlText}
 
 /**
+ * Contexts where an HTML comment opener already scanned to EOF without finding
+ * a closing `-->`.
+ *
+ * @type {WeakSet<TokenizeContext>}
+ */
+const unclosedComments = new WeakSet()
+
+/**
  * @this {TokenizeContext}
  *   Context.
  * @type {Tokenizer}
@@ -140,7 +148,7 @@ function tokenizeHtmlText(effects, ok, nok) {
    * @type {State}
    */
   function commentOpenInside(code) {
-    if (code === codes.dash) {
+    if (code === codes.dash && !unclosedComments.has(self)) {
       effects.consume(code)
       return commentEnd
     }
@@ -160,6 +168,7 @@ function tokenizeHtmlText(effects, ok, nok) {
    */
   function comment(code) {
     if (code === codes.eof) {
+      unclosedComments.add(self)
       return nok(code)
     }
 
