@@ -114,29 +114,41 @@ function createResolver(extraResolver) {
 
   /** @type {Resolver} */
   function resolveAllText(events, context) {
-    let index = -1
-    /** @type {number | undefined} */
-    let enter
+    let write = 0
+    let read = 0
 
-    // A rather boring computation (to merge adjacent `data` events) which
-    // improves mm performance by 29%.
-    while (++index <= events.length) {
-      if (enter === undefined) {
-        if (events[index] && events[index][1].type === types.data) {
-          enter = index
-          index++
-        }
-      } else if (!events[index] || events[index][1].type !== types.data) {
-        // Don’t do anything if there is one data token.
-        if (index !== enter + 2) {
-          events[enter][1].end = events[index - 1][1].end
-          events.splice(enter + 2, index - enter - 2)
-          index = enter + 2
+    // Merge adjacent `data` events in a single linear pass instead of calling
+    // `events.splice()` once per run (which is quadratic in long paragraphs).
+    while (read < events.length) {
+      if (events[read][1].type === types.data) {
+        let end = read + 2
+
+        while (end < events.length && events[end][1].type === types.data) {
+          end += 2
         }
 
-        enter = undefined
+        // Don’t mutate when there is only one data token.
+        if (end !== read + 2) {
+          events[read][1].end = events[end - 1][1].end
+        }
+
+        if (write === read) {
+          write += 2
+        } else {
+          events[write++] = events[read]
+          events[write++] = events[read + 1]
+        }
+
+        read = end
+      } else if (write === read) {
+        write++
+        read++
+      } else {
+        events[write++] = events[read++]
       }
     }
+
+    events.length = write
 
     return extraResolver ? extraResolver(events, context) : events
   }
