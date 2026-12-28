@@ -1073,4 +1073,11 @@ test('emphasis', async function (t) {
       '<p>*a*</p>'
     )
   })
+
+  await t.test(
+    'should use original delimiter run lengths for rule of 3 after inner match',
+    async function () {
+      assert.equal(micromark('3*4=*12**'), '<p>3*4=<em>12</em>*</p>')
+    }
+  )
 })
