@@ -237,6 +237,15 @@ export interface Token {
    * balanced: it’s not a link opening but has a balanced closing.
    */
   _balanced?: boolean | undefined
+
+  /**
+   * Field to help parse links.
+   *
+   * This boolean is used internally to track whether a label opening
+   * encloses another unescaped label opening (and thus cannot form a
+   * shortcut or collapsed reference).
+   */
+  _holdsLabelStart?: boolean | undefined
 }
 
 /**

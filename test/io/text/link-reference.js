@@ -574,4 +574,18 @@ test('link (reference)', async function (t) {
       '<p>[x]()</p>'
     )
   })
+
+  await t.test(
+    'should skip reference lookup when a label contains another label start',
+    async function () {
+      assert.equal(
+        micromark('![a [b](c)]\n\n[a [b](c)]: /u'),
+        '<p>![a <a href="c">b</a>]</p>\n<p>[a <a href="c">b</a>]: /u</p>'
+      )
+      assert.equal(
+        micromark('![x '.repeat(500) + ']'.repeat(500) + '\n\n[d]: /u'),
+        '<p>' + '![x '.repeat(500) + ']'.repeat(500) + '</p>\n'
+      )
+    }
+  )
 })
