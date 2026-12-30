@@ -129,9 +129,7 @@ export class EditMap {
       events.length = this.map[index][0]
     }
 
-    vecs.push(events.slice())
-    events.length = 0
-
+    // Everything before the first edit is untouched, so it stays in place.
     let slice = vecs.pop()
 
     while (slice) {
