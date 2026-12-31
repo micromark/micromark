@@ -18,6 +18,7 @@
  */
 
 import {ok as assert} from 'devlop'
+import {codeIndented} from 'micromark-core-commonmark'
 import {factorySpace} from 'micromark-factory-space'
 import {markdownLineEnding} from 'micromark-util-character'
 import {EditMap} from 'micromark-util-edit-map'
@@ -166,10 +167,14 @@ function initializeDocument(effects) {
       // If we do have flow, it could still be a blank line,
       // but we’d be interrupting it w/ a new container if there’s a current
       // construct.
+      // Indented code ends when the new container starts, so it does not
+      // impose the list marker restrictions for interrupting a paragraph.
       // To do: next major: remove `_gfmTableDynamicInterruptHack` (no longer
       // needed in micromark-extension-gfm-table@1.0.6).
       self.interrupt = Boolean(
-        childFlow.currentConstruct && !childFlow._gfmTableDynamicInterruptHack
+        childFlow.currentConstruct &&
+        childFlow.currentConstruct !== codeIndented &&
+        !childFlow._gfmTableDynamicInterruptHack
       )
     }
 
